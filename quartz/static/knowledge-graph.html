@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Knowledge Graph | Salish Sea Knowledge Garden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Source+Sans+Pro:ital,wght@0,400;0,600;1,400;1,600&display=swap"/>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Source Sans Pro', sans-serif;
+  background: #0e1a15;
+  color: #c8ddd2;
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* === HEADER === */
+#header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: linear-gradient(135deg, #1a3a2a 0%, #0e2e1e 100%);
+  border-bottom: 1px solid #2e4e3e;
+  padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+#header .title-section h1 {
+  font-family: 'Schibsted Grotesk', sans-serif;
+  font-size: 22px; color: #48a882; font-weight: 700;
+}
+#header .title-section p {
+  font-size: 13px; color: #7aaa96; margin-top: 2px;
+}
+#header a {
+  color: #6bc4a0; text-decoration: none; font-size: 14px;
+  background: rgba(72, 168, 130, 0.15);
+  padding: 6px 14px; border-radius: 16px;
+  transition: all 0.2s;
+}
+#header a:hover { background: rgba(72, 168, 130, 0.25); }
+
+/* === LAYOUT === */
+#app {
+  display: flex;
+  position: fixed; top: 58px; left: 0; right: 0; bottom: 0;
+}
+
+/* === LEFT CONTROLS === */
+#controls-panel {
+  width: 280px; flex-shrink: 0;
+  background: rgba(14, 26, 21, 0.97);
+  border-right: 1px solid #1e2e26;
+  overflow-y: auto; padding: 16px;
+  backdrop-filter: blur(10px);
+}
+.panel-section {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #1e2e26;
+}
+.panel-section:last-child { border-bottom: none; }
+.panel-section h3 {
+  font-family: 'Schibsted Grotesk', sans-serif;
+  font-size: 12px; color: #48a882; text-transform: uppercase;
+  letter-spacing: 0.5px; margin-bottom: 10px; font-weight: 600;
+}
+
+/* Search */
+.search-box { display: flex; flex-direction: column; gap: 6px; }
+.search-box input {
+  background: #1a2e24; border: 1px solid #2e4e3e; border-radius: 6px;
+  color: #c8ddd2; padding: 8px 10px; font-size: 13px; width: 100%;
+  outline: none; font-family: 'Source Sans Pro', sans-serif;
+}
+.search-box input:focus { border-color: #48a882; }
+.search-box input::placeholder { color: #5a7a6a; }
+.search-results {
+  max-height: 180px; overflow-y: auto;
+}
+.search-result-item {
+  padding: 6px 8px; background: #1a2e24; border-radius: 4px;
+  font-size: 12px; cursor: pointer; margin-bottom: 3px;
+  transition: background 0.15s;
+}
+.search-result-item:hover { background: #243e34; }
+.search-result-item .sr-type {
+  font-size: 10px; opacity: 0.6; margin-left: 4px;
+}
+
+/* Filters */
+.filter-group { max-height: 260px; overflow-y: auto; }
+.filter-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 6px; border-radius: 4px; cursor: pointer;
+  transition: background 0.15s;
+}
+.filter-item:hover { background: rgba(72, 168, 130, 0.08); }
+.filter-item input[type="checkbox"] {
+  width: 15px; height: 15px; cursor: pointer;
+  accent-color: #48a882;
+}
+.filter-item label {
+  font-size: 13px; cursor: pointer; flex: 1;
+  display: flex; align-items: center; gap: 6px;
+}
+.color-indicator {
+  width: 14px; height: 14px; border-radius: 50%;
+  display: inline-block; flex-shrink: 0;
+}
+.filter-count { font-size: 11px; opacity: 0.5; margin-left: auto; }
+
+/* Sliders */
+.slider-container { margin-bottom: 12px; }
+.slider-container label {
+  display: flex; justify-content: space-between;
+  font-size: 12px; margin-bottom: 4px; color: #7aaa96;
+}
+.slider-container label span { color: #48a882; font-weight: 600; }
+.slider-container input[type="range"] {
+  width: 100%; height: 4px; border-radius: 2px;
+  background: #1e2e26; outline: none; cursor: pointer;
+  -webkit-appearance: none;
+}
+.slider-container input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #48a882; cursor: pointer;
+}
+
+/* Buttons */
+.btn-reset {
+  width: 100%; padding: 8px; border: none; border-radius: 6px;
+  background: #2e4e3e; color: #c8ddd2; cursor: pointer;
+  font-size: 12px; font-weight: 600; transition: background 0.2s;
+  font-family: 'Source Sans Pro', sans-serif;
+}
+.btn-reset:hover { background: #3e6e5e; }
+
+/* Stats */
+.stats-display { font-size: 12px; color: #7aaa96; }
+.stat-item {
+  display: flex; justify-content: space-between; padding: 3px 0;
+}
+.stat-value { color: #48a882; font-weight: 600; }
+
+/* === CENTER GRAPH === */
+#graph-container {
+  flex: 1; position: relative; overflow: hidden;
+  background: #0e1a15;
+}
+
+/* Loading */
+#loading-overlay {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(14, 26, 21, 0.95);
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center; z-index: 50;
+}
+#loading-overlay.hidden { display: none; }
+.loader {
+  border: 4px solid #1e2e26; border-top: 4px solid #48a882;
+  border-radius: 50%; width: 40px; height: 40px;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+#loading-overlay p { margin-top: 14px; color: #48a882; font-size: 14px; }
+
+/* SVG */
+svg .link { stroke: #2e4e3e; stroke-opacity: 0.4; }
+svg .link.highlighted { stroke: #48a882; stroke-opacity: 1; stroke-width: 2.5px !important; }
+svg .link.dimmed { stroke-opacity: 0.06; }
+svg .node-circle { stroke: #0e1a15; stroke-width: 1.5px; cursor: pointer; transition: opacity 0.2s; }
+svg .node-label {
+  fill: #c8ddd2; font-size: 10px; pointer-events: none;
+  text-shadow: 0 0 4px #0e1a15, 0 0 8px #0e1a15, 0 0 12px #0e1a15;
+}
+svg .node-group.dimmed .node-circle { opacity: 0.12; }
+svg .node-group.dimmed .node-label { opacity: 0.08; }
+svg .node-group.highlighted .node-circle { stroke: #e8f0ec; stroke-width: 3px; }
+svg .node-group.selected .node-circle {
+  stroke: #ffeb3b; stroke-width: 3.5px;
+  filter: drop-shadow(0 0 6px rgba(255, 235, 59, 0.4));
+}
+
+/* Tooltip */
+#tooltip {
+  position: absolute; pointer-events: none; z-index: 200;
+  background: rgba(14, 26, 21, 0.95);
+  border: 1px solid #48a882; border-radius: 8px;
+  padding: 10px 14px; font-size: 13px; max-width: 280px;
+  display: none; box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+#tooltip.visible { display: block; }
+#tooltip .t-name { font-weight: 700; font-size: 14px; color: #e8f0ec; }
+#tooltip .t-type {
+  display: inline-block; font-size: 10px; padding: 2px 8px;
+  border-radius: 10px; margin: 4px 0; font-weight: 600;
+  text-transform: uppercase;
+}
+#tooltip .t-desc { font-size: 12px; line-height: 1.4; margin-top: 4px; opacity: 0.8; }
+
+/* === RIGHT DETAILS PANEL === */
+#details-panel {
+  width: 320px; flex-shrink: 0;
+  background: rgba(14, 26, 21, 0.97);
+  border-left: 1px solid #1e2e26;
+  overflow-y: auto;
+  backdrop-filter: blur(10px);
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+}
+#details-panel.open { transform: translateX(0); }
+
+.details-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #1a3a2a 0%, #0e2e1e 100%);
+  border-bottom: 1px solid #2e4e3e;
+}
+.details-header h3 {
+  font-family: 'Schibsted Grotesk', sans-serif;
+  font-size: 14px; color: #48a882; font-weight: 600;
+}
+.close-btn {
+  background: rgba(72, 168, 130, 0.15); border: none;
+  color: #6bc4a0; width: 28px; height: 28px; border-radius: 50%;
+  cursor: pointer; font-size: 18px; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.close-btn:hover {
+  background: rgba(72, 168, 130, 0.3);
+  transform: rotate(90deg);
+}
+
+.details-content { padding: 16px; }
+.empty-state {
+  text-align: center; color: #5a7a6a; font-size: 13px;
+  padding: 40px 20px; line-height: 1.6;
+}
+
+.entity-name {
+  font-family: 'Schibsted Grotesk', sans-serif;
+  font-size: 20px; font-weight: 700; color: #e8f0ec;
+  margin-bottom: 8px;
+}
+.entity-type-badge {
+  display: inline-block; padding: 3px 10px;
+  border-radius: 10px; font-size: 11px;
+  font-weight: 600; text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.entity-description {
+  font-size: 13px; line-height: 1.6; color: #a0c0b0;
+  padding: 12px; background: #1a2e24; border-radius: 6px;
+  margin-bottom: 14px;
+}
+.entity-meta { font-size: 12px; color: #7aaa96; line-height: 1.8; }
+.entity-meta strong { color: #c8ddd2; font-weight: 600; }
+
+.connections-list { margin-top: 14px; }
+.connections-list h4 {
+  font-size: 12px; color: #48a882; text-transform: uppercase;
+  margin-bottom: 8px; font-weight: 600;
+}
+.connection-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; background: #1a2e24; border-radius: 4px;
+  margin-bottom: 4px; font-size: 12px; cursor: pointer;
+  transition: background 0.15s;
+}
+.connection-item:hover { background: #243e34; }
+.connection-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+
+.view-page-link {
+  display: block; margin-top: 16px; padding: 10px;
+  background: #48a882; color: #0e1a15; text-decoration: none;
+  border-radius: 6px; font-size: 13px; font-weight: 600;
+  text-align: center; transition: all 0.2s;
+}
+.view-page-link:hover {
+  background: #5bc09a; transform: translateY(-1px);
+}
+
+/* Legend overlay */
+#legend {
+  position: absolute; bottom: 16px; left: 16px; z-index: 30;
+  background: rgba(14, 26, 21, 0.92); border: 1px solid #1e2e26;
+  border-radius: 8px; padding: 12px 14px; max-width: 200px;
+  backdrop-filter: blur(10px);
+}
+#legend h4 {
+  font-size: 11px; color: #48a882; text-transform: uppercase;
+  margin-bottom: 6px; font-weight: 600;
+}
+.legend-item {
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 4px; font-size: 11px; color: #7aaa96;
+}
+.legend-size {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 8px; font-size: 11px; color: #7aaa96;
+}
+.legend-size-circle {
+  border-radius: 50%; background: #3e6e5e; flex-shrink: 0;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #0e1a15; }
+::-webkit-scrollbar-thumb { background: #2e4e3e; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #3e6e5e; }
+
+/* Responsive */
+@media (max-width: 1100px) {
+  #controls-panel { width: 240px; }
+  #details-panel { width: 280px; }
+}
+@media (max-width: 800px) {
+  #controls-panel {
+    position: absolute; left: 0; top: 0; bottom: 0; z-index: 40;
+    transform: translateX(-100%); transition: transform 0.3s;
+  }
+  #controls-panel.open { transform: translateX(0); }
+  #details-panel { position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="title-section">
+    <h1>Salish Sea Knowledge Graph</h1>
+    <p id="header-subtitle">Interactive visualization of entities and relationships</p>
+  </div>
+  <a href="/">Back to Knowledge Garden</a>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div id="app">
+
+  <!-- LEFT: Controls -->
+  <div id="controls-panel">
+
+    <div class="panel-section">
+      <h3>Search</h3>
+      <div class="search-box">
+        <input id="search-input" placeholder="Search entities..." />
+        <div id="search-results" class="search-results"></div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <h3>Entity Types</h3>
+      <div id="type-filters" class="filter-group"></div>
+    </div>
+
+    <div class="panel-section">
+      <h3>Layout</h3>
+      <div class="slider-container">
+        <label>Gravity <span id="gravity-val">0.05</span></label>
+        <input type="range" id="gravity-slider" min="0" max="0.3" step="0.01" value="0.05" />
+      </div>
+      <div class="slider-container">
+        <label>Repulsion <span id="charge-val">-200</span></label>
+        <input type="range" id="charge-slider" min="-600" max="-50" step="10" value="-200" />
+      </div>
+      <div class="slider-container">
+        <label>Link Distance <span id="distance-val">80</span></label>
+        <input type="range" id="distance-slider" min="30" max="250" step="5" value="80" />
+      </div>
+      <button class="btn-reset" id="reset-btn">Reset View</button>
+    </div>
+
+    <div class="panel-section">
+      <h3>Statistics</h3>
+      <div id="stats-display" class="stats-display"></div>
+    </div>
+
+  </div>
+
+  <!-- CENTER: Graph -->
+  <div id="graph-container">
+    <div id="loading-overlay">
+      <div class="loader"></div>
+      <p>Loading knowledge graph...</p>
+    </div>
+    <div id="tooltip"></div>
+    <div id="legend"></div>
+  </div>
+
+  <!-- RIGHT: Details -->
+  <div id="details-panel">
+    <div class="details-header">
+      <h3>Entity Details</h3>
+      <button class="close-btn" id="close-details">&times;</button>
+    </div>
+    <div class="details-content" id="details-content">
+      <p class="empty-state">Select an entity on the graph to view its details and connections.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  var width, height;
+  var simulation, svg, g, linkElements, nodeGroups, zoomBehavior;
+  var data = null;
+  var selectedNode = null;
+  var activeTypes = new Set();
+
+  var TYPE_COLORS = {
+    Concept: "#6366f1", Location: "#10b981", Organization: "#f59e0b",
+    Project: "#ec4899", Practice: "#8b5cf6", Pattern: "#14b8a6",
+    Protocol: "#f97316", CaseStudy: "#06b6d4", Playbook: "#84cc16",
+    Claim: "#ef4444", Evidence: "#64748b", Question: "#a855f7"
+  };
+
+  var params = { gravity: 0.05, charge: -200, linkDistance: 80 };
+
+  fetch("/static/graph-data.json")
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      data = d;
+      document.getElementById("loading-overlay").classList.add("hidden");
+      init();
+    })
+    .catch(function(e) {
+      console.error("Failed to load graph data:", e);
+      document.querySelector("#loading-overlay p").textContent = "Failed to load graph data";
+    });
+
+  function init() {
+    data.entity_types.forEach(function(t) { activeTypes.add(t.name); });
+    updateDimensions();
+    setupSVG();
+    setupFilters();
+    setupSliders();
+    setupSearch();
+    setupDetailsPanel();
+    createGraph();
+    updateStats();
+    updateSubtitle();
+
+    window.addEventListener("resize", function() {
+      updateDimensions();
+      svg.attr("width", width).attr("height", height);
+      if (simulation) simulation.force("center", d3.forceCenter(width / 2, height / 2).strength(params.gravity));
+    });
+  }
+
+  function updateDimensions() {
+    var container = document.getElementById("graph-container");
+    width = container.clientWidth;
+    height = container.clientHeight;
+  }
+
+  function setupSVG() {
+    svg = d3.select("#graph-container").append("svg")
+      .attr("width", width).attr("height", height);
+    g = svg.append("g");
+
+    zoomBehavior = d3.zoom().scaleExtent([0.1, 8])
+      .on("zoom", function(event) { g.attr("transform", event.transform); });
+    svg.call(zoomBehavior);
+    svg.call(zoomBehavior.transform, d3.zoomIdentity.translate(width * 0.1, height * 0.1).scale(0.8));
+  }
+
+  function getRadius(d) { return 5 + Math.min(d.connections * 1.8, 22); }
+
+  function getFilteredData() {
+    var filteredNodes = data.nodes.filter(function(n) {
+      return activeTypes.has(n.type);
+    });
+    var nodeIds = new Set(filteredNodes.map(function(n) { return n.id; }));
+    var filteredLinks = data.links.filter(function(l) {
+      return nodeIds.has(l.source.id || l.source) && nodeIds.has(l.target.id || l.target);
+    });
+    return { nodes: filteredNodes, links: filteredLinks };
+  }
+
+  function createGraph() {
+    g.selectAll("*").remove();
+    var fd = getFilteredData();
+
+    simulation = d3.forceSimulation(fd.nodes)
+      .force("link", d3.forceLink(fd.links).id(function(d) { return d.id; }).distance(params.linkDistance))
+      .force("charge", d3.forceManyBody().strength(params.charge))
+      .force("center", d3.forceCenter(width / 2, height / 2).strength(params.gravity))
+      .force("collision", d3.forceCollide().radius(function(d) { return getRadius(d) + 6; }));
+
+    linkElements = g.append("g").selectAll("line")
+      .data(fd.links).join("line")
+      .attr("class", "link")
+      .attr("stroke-width", function(d) { return Math.max(1, (d.type === "references" ? 1 : 1.5)); });
+
+    nodeGroups = g.append("g").selectAll("g")
+      .data(fd.nodes).join("g")
+      .attr("class", "node-group")
+      .call(d3.drag()
+        .on("start", function(event) {
+          if (!event.active) simulation.alphaTarget(0.3).restart();
+          event.subject.fx = event.subject.x;
+          event.subject.fy = event.subject.y;
+        })
+        .on("drag", function(event) {
+          event.subject.fx = event.x;
+          event.subject.fy = event.y;
+        })
+        .on("end", function(event) {
+          if (!event.active) simulation.alphaTarget(0);
+          event.subject.fx = null;
+          event.subject.fy = null;
+        })
+      );
+
+    nodeGroups.append("circle")
+      .attr("class", "node-circle")
+      .attr("r", function(d) { return getRadius(d); })
+      .attr("fill", function(d) { return d.color; });
+
+    // Labels for nodes with 2+ connections
+    nodeGroups.filter(function(d) { return d.connections >= 2; })
+      .append("text")
+      .attr("class", "node-label")
+      .attr("dx", function(d) { return getRadius(d) + 4; })
+      .attr("dy", 4)
+      .text(function(d) { return d.name; });
+
+    nodeGroups
+      .on("mouseover", function(event, d) {
+        if (!selectedNode) highlight(d);
+        showTooltip(event, d);
+      })
+      .on("mouseout", function() {
+        hideTooltip();
+        if (!selectedNode) clearHighlight();
+      })
+      .on("click", function(event, d) {
+        event.stopPropagation();
+        if (selectedNode === d) {
+          selectedNode = null;
+          clearHighlight();
+          closeDetailsPanel();
+          return;
+        }
+        selectedNode = d;
+        highlight(d);
+        showDetails(d);
+      });
+
+    svg.on("click", function() {
+      selectedNode = null;
+      clearHighlight();
+      closeDetailsPanel();
+    });
+
+    simulation.on("tick", function() {
+      linkElements
+        .attr("x1", function(d) { return d.source.x; })
+        .attr("y1", function(d) { return d.source.y; })
+        .attr("x2", function(d) { return d.target.x; })
+        .attr("y2", function(d) { return d.target.y; });
+      nodeGroups.attr("transform", function(d) { return "translate(" + d.x + "," + d.y + ")"; });
+    });
+  }
+
+  function highlight(d) {
+    var connected = new Set(); connected.add(d.id);
+    var fd = getFilteredData();
+    fd.links.forEach(function(l) {
+      var s = l.source.id || l.source, t = l.target.id || l.target;
+      if (s === d.id) connected.add(t);
+      if (t === d.id) connected.add(s);
+    });
+    nodeGroups.classed("dimmed", function(n) { return !connected.has(n.id); })
+      .classed("highlighted", function(n) { return connected.has(n.id) && n.id !== d.id; })
+      .classed("selected", function(n) { return n.id === d.id; });
+    linkElements.classed("highlighted", function(l) {
+      var s = l.source.id || l.source, t = l.target.id || l.target;
+      return s === d.id || t === d.id;
+    }).classed("dimmed", function(l) {
+      var s = l.source.id || l.source, t = l.target.id || l.target;
+      return s !== d.id && t !== d.id;
+    });
+  }
+
+  function clearHighlight() {
+    nodeGroups.classed("dimmed", false).classed("highlighted", false).classed("selected", false);
+    linkElements.classed("highlighted", false).classed("dimmed", false);
+  }
+
+  function showTooltip(event, d) {
+    var tt = document.getElementById("tooltip");
+    var color = TYPE_COLORS[d.type] || "#999";
+    tt.innerHTML = '<div class="t-name">' + escapeHtml(d.name) + '</div>' +
+      '<span class="t-type" style="background:' + color + '33;color:' + color + '">' + d.type + '</span>' +
+      (d.description ? '<div class="t-desc">' + escapeHtml(d.description) + '</div>' : '') +
+      '<div style="font-size:11px;margin-top:4px;opacity:0.5">' + d.connections + ' connections &middot; Click for details</div>';
+    tt.classList.add("visible");
+
+    var rect = document.getElementById("graph-container").getBoundingClientRect();
+    var x = event.clientX - rect.left + 15;
+    var y = event.clientY - rect.top - 10;
+    if (x + 280 > rect.width) x = event.clientX - rect.left - 290;
+    tt.style.left = x + "px";
+    tt.style.top = y + "px";
+  }
+
+  function hideTooltip() {
+    document.getElementById("tooltip").classList.remove("visible");
+  }
+
+  // === DETAILS PANEL ===
+  function setupDetailsPanel() {
+    document.getElementById("close-details").addEventListener("click", function() {
+      selectedNode = null;
+      clearHighlight();
+      closeDetailsPanel();
+    });
+  }
+
+  function showDetails(d) {
+    var panel = document.getElementById("details-panel");
+    var content = document.getElementById("details-content");
+    var color = TYPE_COLORS[d.type] || "#999";
+
+    // Find connected nodes
+    var connections = [];
+    var fd = getFilteredData();
+    fd.links.forEach(function(l) {
+      var s = l.source.id || l.source, t = l.target.id || l.target;
+      var sn = l.source.id ? l.source : null, tn = l.target.id ? l.target : null;
+      if (s === d.id && tn) connections.push({ node: tn, type: l.type });
+      if (t === d.id && sn) connections.push({ node: sn, type: l.type });
+    });
+
+    var html = '<div class="entity-name">' + escapeHtml(d.name) + '</div>';
+    html += '<span class="entity-type-badge" style="background:' + color + '33;color:' + color + '">' + d.type + '</span>';
+
+    if (d.description) {
+      html += '<div class="entity-description">' + escapeHtml(d.description) + '</div>';
+    }
+
+    html += '<div class="entity-meta">';
+    html += '<strong>Connections:</strong> ' + d.connections + '<br/>';
+    html += '<strong>Folder:</strong> ' + d.folder;
+    html += '</div>';
+
+    if (connections.length > 0) {
+      html += '<div class="connections-list">';
+      html += '<h4>Connected Entities (' + connections.length + ')</h4>';
+      connections.forEach(function(c) {
+        var cColor = TYPE_COLORS[c.node.type] || "#999";
+        html += '<div class="connection-item" data-id="' + c.node.id + '">';
+        html += '<span class="connection-dot" style="background:' + cColor + '"></span>';
+        html += '<span style="flex:1">' + escapeHtml(c.node.name) + '</span>';
+        html += '<span style="font-size:10px;opacity:0.5">' + c.node.type + '</span>';
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+
+    html += '<a class="view-page-link" href="/' + d.slug + '" target="_blank">View Page &rarr;</a>';
+
+    content.innerHTML = html;
+    panel.classList.add("open");
+
+    // Make connection items clickable
+    content.querySelectorAll(".connection-item").forEach(function(item) {
+      item.addEventListener("click", function() {
+        var targetId = this.getAttribute("data-id");
+        var targetNode = data.nodes.find(function(n) { return n.id === targetId; });
+        if (targetNode) {
+          selectedNode = targetNode;
+          highlight(targetNode);
+          showDetails(targetNode);
+          zoomToNode(targetNode);
+        }
+      });
+    });
+  }
+
+  function closeDetailsPanel() {
+    document.getElementById("details-panel").classList.remove("open");
+  }
+
+  function zoomToNode(d) {
+    var scale = 1.5;
+    svg.transition().duration(600).call(
+      zoomBehavior.transform,
+      d3.zoomIdentity.translate(width / 2 - d.x * scale, height / 2 - d.y * scale).scale(scale)
+    );
+  }
+
+  // === FILTERS ===
+  function setupFilters() {
+    var container = document.getElementById("type-filters");
+    var types = data.entity_types.slice().sort(function(a, b) { return a.name.localeCompare(b.name); });
+    var html = "";
+    types.forEach(function(t) {
+      var count = data.statistics.entity_type_counts[t.name] || 0;
+      html += '<div class="filter-item">' +
+        '<input type="checkbox" id="ft-' + t.name + '" checked data-type="' + t.name + '"/>' +
+        '<label for="ft-' + t.name + '">' +
+        '<span class="color-indicator" style="background:' + t.color + '"></span>' +
+        t.name + '</label>' +
+        '<span class="filter-count">' + count + '</span></div>';
+    });
+    container.innerHTML = html;
+
+    container.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
+      cb.addEventListener("change", function() {
+        var type = this.getAttribute("data-type");
+        if (this.checked) activeTypes.add(type); else activeTypes.delete(type);
+        createGraph();
+        updateStats();
+      });
+    });
+  }
+
+  // === SLIDERS ===
+  function setupSliders() {
+    var gravSlider = document.getElementById("gravity-slider");
+    var chargeSlider = document.getElementById("charge-slider");
+    var distSlider = document.getElementById("distance-slider");
+
+    gravSlider.addEventListener("input", function() {
+      params.gravity = parseFloat(this.value);
+      document.getElementById("gravity-val").textContent = params.gravity.toFixed(2);
+      if (simulation) {
+        simulation.force("center").strength(params.gravity);
+        simulation.alpha(0.5).restart();
+      }
+    });
+
+    chargeSlider.addEventListener("input", function() {
+      params.charge = parseInt(this.value);
+      document.getElementById("charge-val").textContent = params.charge;
+      if (simulation) {
+        simulation.force("charge").strength(params.charge);
+        simulation.alpha(0.5).restart();
+      }
+    });
+
+    distSlider.addEventListener("input", function() {
+      params.linkDistance = parseInt(this.value);
+      document.getElementById("distance-val").textContent = params.linkDistance;
+      if (simulation) {
+        simulation.force("link").distance(params.linkDistance);
+        simulation.alpha(0.5).restart();
+      }
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", function() {
+      params = { gravity: 0.05, charge: -200, linkDistance: 80 };
+      gravSlider.value = 0.05;
+      chargeSlider.value = -200;
+      distSlider.value = 80;
+      document.getElementById("gravity-val").textContent = "0.05";
+      document.getElementById("charge-val").textContent = "-200";
+      document.getElementById("distance-val").textContent = "80";
+      svg.transition().duration(500).call(zoomBehavior.transform,
+        d3.zoomIdentity.translate(width * 0.1, height * 0.1).scale(0.8));
+      createGraph();
+    });
+  }
+
+  // === SEARCH ===
+  function setupSearch() {
+    var input = document.getElementById("search-input");
+    var results = document.getElementById("search-results");
+    var timer;
+
+    input.addEventListener("input", function() {
+      clearTimeout(timer);
+      var query = this.value.toLowerCase().trim();
+      timer = setTimeout(function() {
+        if (!query) { results.innerHTML = ""; return; }
+        var matches = data.nodes.filter(function(n) {
+          return n.name.toLowerCase().includes(query) ||
+            (n.description && n.description.toLowerCase().includes(query));
+        }).slice(0, 10);
+
+        if (matches.length === 0) {
+          results.innerHTML = '<div class="search-result-item" style="opacity:0.5;cursor:default">No results found</div>';
+          return;
+        }
+
+        results.innerHTML = matches.map(function(n) {
+          return '<div class="search-result-item" data-id="' + n.id + '">' +
+            escapeHtml(n.name) + '<span class="sr-type">' + n.type + '</span></div>';
+        }).join("");
+
+        results.querySelectorAll(".search-result-item[data-id]").forEach(function(item) {
+          item.addEventListener("click", function() {
+            var id = this.getAttribute("data-id");
+            var node = data.nodes.find(function(n) { return n.id === id; });
+            if (node) {
+              selectedNode = node;
+              highlight(node);
+              showDetails(node);
+              zoomToNode(node);
+              input.value = "";
+              results.innerHTML = "";
+            }
+          });
+        });
+      }, 200);
+    });
+
+    input.addEventListener("keydown", function(e) {
+      if (e.key === "Escape") { this.value = ""; results.innerHTML = ""; }
+    });
+  }
+
+  // === STATS ===
+  function updateStats() {
+    var fd = getFilteredData();
+    var statsEl = document.getElementById("stats-display");
+    statsEl.innerHTML =
+      '<div class="stat-item"><span>Visible Nodes</span><span class="stat-value">' + fd.nodes.length + '</span></div>' +
+      '<div class="stat-item"><span>Visible Links</span><span class="stat-value">' + fd.links.length + '</span></div>' +
+      '<div class="stat-item"><span>Total Entities</span><span class="stat-value">' + data.nodes.length + '</span></div>' +
+      '<div class="stat-item"><span>Entity Types</span><span class="stat-value">' + data.entity_types.length + '</span></div>';
+  }
+
+  function updateSubtitle() {
+    document.getElementById("header-subtitle").textContent =
+      data.nodes.length + " entities with " + data.links.length + " connections";
+  }
+
+  function escapeHtml(text) {
+    var div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+})();
+</script>
+</body>
+</html>

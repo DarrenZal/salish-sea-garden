@@ -9,3 +9,7 @@ tsconfig.tsbuildinfo
 private/
 .replit
 replit.nix
+
+# Salish Sea Knowledge Garden customizations
+content
+quartz/static/graph-data.json
